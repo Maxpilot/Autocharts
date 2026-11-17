@@ -23,4 +23,4 @@ By pressing F4 (the key must not be assigned to another function in Falcon BMS),
 This makes it possible to quickly switch between different headsets or audio devices by simply pressing F4, for example between a regular headset and a VR headset.
 
 Configuration:  
-The individual IDs of the input and output devices must be configured in the code. Custom folder paths are specified in the .ini file.
+The individual IDs of the input and output devices must be configured in .ini file. Custom folder paths are specified in the .ini file.
