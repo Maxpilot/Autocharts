@@ -19,15 +19,14 @@ import subprocess
 import ctypes
 from ctypes import wintypes
 
-#TODO: Read the device IDs from the .ini file.
-#Findout in Powershell with: "Get-AudioDevice -List"
-HEADSET_OUT = "{0.0.0.00000000}.{cb14d36f-b009-486d-80da-969a87686254}"
-HEADSET_IN = "{0.0.1.00000000}.{c3432b0a-73bf-4f2d-8c31-b2d47104ebf9}"
-VR_OUT = "{0.0.0.00000000}.{5ebc4a12-f53a-4d1e-83a6-e1d95d30b2ae}"
-VR_IN = "{0.0.1.00000000}.{d60d42cf-e196-42d4-b943-30a876d76bef}"
 WM_HOTKEY = 0x0312
 HOTKEY_ID = 1
 VK_F4 = 0x73
+
+headset_out = ""
+headset_in = ""
+vr_out = ""
+vr_in = ""
 
 def searchbriefing():
     global mode
@@ -136,7 +135,7 @@ def datachartzerlegen(dds_path):
     """
     Reads a DDS file, splits it horizontally into two halves,
     scales each half by a factor of 1.2 in width, and saves them as PNG files.
-    
+
     :param dds_path: Path to the DDS file
     :param output_prefix: Prefix for the output files
     """
@@ -231,10 +230,10 @@ def check_audio_devices():
             devices[device_id] = (name, device_type)
 
     expected = [
-        ("Headset Output", HEADSET_OUT, "Playback"),
-        ("Headset Input", HEADSET_IN, "Recording"),
-        ("VR Output", VR_OUT, "Playback"),
-        ("VR Input", VR_IN, "Recording"),
+        ("Headset Output", headset_out, "Playback"),
+        ("Headset Input", headset_in, "Recording"),
+        ("VR Output", vr_out, "Playback"),
+        ("VR Input", vr_in, "Recording"),
     ]
 
     print("Audio-Devices:")
@@ -267,21 +266,21 @@ def toggle_audio():
 
     $current = (Get-AudioDevice -Playback).ID
 
-    if ($current -eq '{VR_OUT}') {{
+    if ($current -eq '{vr_out}') {{
         $target = 'Headset'
-        $output = '{HEADSET_OUT}'
-        $input  = '{HEADSET_IN}'
+        $output = '{headset_out}'
+        $input  = '{headset_in}'
     }}
     else {{
         $target = 'VR'
-        $output = '{VR_OUT}'
-        $input  = '{VR_IN}'
+        $output = '{vr_out}'
+        $input  = '{vr_in}'
     }}
 
     $speaker.Speak("Audio output switching to $target")
 
-    Set-AudioDevice -ID $output -DefaultOnly
-    Set-AudioDevice -ID $input -DefaultOnly
+    Set-AudioDevice -ID $output
+    Set-AudioDevice -ID $input
 
     $speaker.Speak("Audio output switched to $target")
     """
@@ -308,6 +307,10 @@ if __name__ == "__main__":
     okb_exe = 'OpenKneeboardApp.exe'
     okb = okb_main + okb_exe
     okb_kneeboard = config['Directories']['OKB_Knee']
+    headset_out = config['audio']['HS_out'].lower()
+    headset_in = config['audio']['HS_in'].lower()
+    vr_out = config['audio']['VR_out'].lower()
+    vr_in = config['audio']['VR_in'].lower()
     okb_departure = okb_kneeboard + "departure\\"
     okb_arrival = okb_kneeboard + "arrival\\"
     okb_alternate = okb_kneeboard + "alternate\\"
@@ -317,6 +320,10 @@ if __name__ == "__main__":
     airports = list_directories(Path(charts))
 
     # print(airports)
+    # print(headset_out)
+    # print(headset_in)
+    # print(vr_out)
+    # print(vr_in)
 
     mode = "parsing charts"
     lastchangedate = briefingfile.stat().st_mtime
