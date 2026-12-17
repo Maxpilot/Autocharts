@@ -9,6 +9,7 @@ Prerequisite: AudioDeviceCmdlets must be installed:
    "Install-Module -Name AudioDeviceCmdlets -Scope CurrentUser"
 """
 
+import json
 import configparser
 import time
 from pathlib import Path
@@ -193,6 +194,74 @@ def start_process(path):
     return subprocess.Popen([path])
 
 
+def update_audio_devices():
+
+    global headset_out, headset_in, vr_out, vr_in
+
+    # Audiogeräte mit PowerShell auslesen
+    ps_command = """
+    Import-Module AudioDeviceCmdlets -ErrorAction Stop
+
+    Get-AudioDevice -List | ForEach-Object {
+        [PSCustomObject]@{
+            Name = $_.Name
+            ID   = $_.ID
+        }
+    } | ConvertTo-Json -Compress
+    """
+
+    try:
+        result = subprocess.run(
+            ["powershell.exe", "-NoProfile", "-Command", ps_command],
+            capture_output=True,
+            text=True,
+            check=True
+        )
+
+        devices = json.loads(result.stdout)
+
+        if isinstance(devices, dict):
+            devices = [devices]
+
+    except Exception as e:
+        print(f"Fehler beim Auslesen der Audiogeräte: {e}")
+        return False
+
+    # Gerätenamen und Zielvariablen
+    device_names = {
+        "headset_out": headset_out_name,
+        "headset_in": headset_in_name,
+        "vr_out": vr_out_name,
+        "vr_in": vr_in_name
+    }
+
+    # IDs ermitteln
+    audio_ids = {}
+
+    for variable, device_name in device_names.items():
+
+        device = next(
+            (d for d in devices if d["Name"] == device_name),
+            None
+        )
+
+        if device is None:
+            print(f"FEHLER: Audiogerät nicht gefunden: {device_name}")
+            return False
+
+        audio_ids[variable] = device["ID"]
+
+    # IDs den Python-Variablen zuweisen
+    headset_out = audio_ids["headset_out"]
+    headset_in = audio_ids["headset_in"]
+    vr_out = audio_ids["vr_out"]
+    vr_in = audio_ids["vr_in"]
+
+    print("Audiogeräte erfolgreich erkannt.")
+
+    return True
+
+
 def check_audio_devices():
     ps = """
     Import-Module AudioDeviceCmdlets
@@ -307,10 +376,14 @@ if __name__ == "__main__":
     okb_exe = 'OpenKneeboardApp.exe'
     okb = okb_main + okb_exe
     okb_kneeboard = config['Directories']['OKB_Knee']
-    headset_out = config['audio']['HS_out'].lower()
-    headset_in = config['audio']['HS_in'].lower()
-    vr_out = config['audio']['VR_out'].lower()
-    vr_in = config['audio']['VR_in'].lower()
+    # headset_out = config['audio']['HS_out'].lower()
+    # headset_in = config['audio']['HS_in'].lower()
+    # vr_out = config['audio']['VR_out'].lower()
+    # vr_in = config['audio']['VR_in'].lower()
+    headset_out_name = config['audioDeviceNames']['HS_out_name']
+    headset_in_name = config['audioDeviceNames']['HS_in_name']
+    vr_out_name = config['audioDeviceNames']['VR_out_name']
+    vr_in_name = config['audioDeviceNames']['VR_in_name']
     okb_departure = okb_kneeboard + "departure\\"
     okb_arrival = okb_kneeboard + "arrival\\"
     okb_alternate = okb_kneeboard + "alternate\\"
@@ -325,6 +398,11 @@ if __name__ == "__main__":
     # print(vr_out)
     # print(vr_in)
 
+    headset_out = ""
+    headset_in = ""
+    vr_out = ""
+    vr_in = ""
+
     mode = "parsing charts"
     lastchangedate = briefingfile.stat().st_mtime
     # lastchangedate = watchfile.stat().st_mtime
@@ -336,6 +414,8 @@ if __name__ == "__main__":
     if not user32.RegisterHotKey(None, HOTKEY_ID, 0, VK_F4):
         raise RuntimeError("Failed to register F4.")
     print("F4 Hotkey registered for audio device switching.\n")
+
+    update_audio_devices()
     check_audio_devices()
 
     while True:
