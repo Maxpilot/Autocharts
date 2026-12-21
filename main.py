@@ -61,6 +61,8 @@ def searchbriefing():
         datachartzerlegen(falcon_main + 'Data\\TerrData\\Objects\\KoreaObj\\7997.dds')
     elif theater == "balkan":
         datachartzerlegen(falcon_main + 'Data\\Add-On Balkans\\Terrdata\\objects\\KoreaObj\\7997.dds')
+    elif theater == "hellas":
+        datachartzerlegen(falcon_main + 'Data\\Add-On Hellas\\Terrdata\\objects\\KoreaObj\\7997.dds')
 
     try:
         build_pdf(
