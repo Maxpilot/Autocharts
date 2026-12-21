@@ -14,7 +14,7 @@ import configparser
 import time
 from pathlib import Path
 import shutil
-from PIL import Image
+from PIL import Image, ImageGrab
 from briefing_to_kneeboard import build_pdf
 import subprocess
 import ctypes
@@ -74,6 +74,20 @@ def searchbriefing():
         print("Fehler beim Erstellen der Briefingdatei")
         print(exc)
         print()
+
+    bullseye = okb_kneeboard + 'bullseye.png'
+
+    try:
+        bild = ImageGrab.grabclipboard()
+
+        if not isinstance(bild, Image.Image):
+            raise ValueError("Kein Bild (Karte mit Bullseye) in der Zwischenablage gefunden.")
+
+        bild.save(bullseye, "PNG")
+        print(f"Bild erfolgreich gespeichert: {bullseye}")
+
+    except Exception as e:
+        print(f"Fehler beim Speichern des Bildes: {e}")
 
 
 def changecharts(agency, town):
